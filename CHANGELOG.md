@@ -6,6 +6,25 @@ The format is based on Keep a Changelog, and the project follows Semantic Versio
 
 ## [Unreleased]
 
+## [2026.12.1] - 2026-12-01
+
+### Added
+
+- Add navigation load-state options, post-action snapshot modes, target visibility waits, and console/network request filters.
+
+### Changed
+
+- Promote the accumulated beta releases to the stable channel, including browser batch operations, NexCore creation, and private and temporary mailbox tools.
+- Skip intermediate snapshots during form, credential, and verification-code filling, and report partial form progress on failure.
+
+### Fixed
+
+- Extend per-request HTTP timeouts and server deadlines for long browser waits, preserving caller cancellation and reporting descriptive timeout errors.
+
+### Security
+
+- Refresh the compatible `cross-spawn` resolution from `7.0.6` to `7.1.2` to clear the production dependency audit.
+
 ## [2026.11.26-beta.2] - 2026-11-26
 
 ### Added

@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { NexConfigurationError, type NexApiConfig, type NexApiResponse } from '../shared/types.js';
+import {
+  NexConfigurationError,
+  type NexApiConfig,
+  type NexApiRequestInit,
+  type NexApiResponse
+} from '../shared/types.js';
 import { SESSIONS_ROOT } from './routes.js';
 
 /** Default NexBrowser OpenAPI address used when NEX_API_HOST/--api-host is absent. 未提供 NEX_API_HOST/--api-host 时使用的默认 NexBrowser OpenAPI 地址。 */
@@ -133,25 +138,41 @@ export class NexApiClient {
    * 调用一个 Nex command path 并返回服务端原始包络。缺少 API key 时抛出
    * NexConfigurationError，超过配置超时后中断请求，非 JSON 响应体转为 HTTP 错误。
    */
-  async request<T = unknown>(path: string, options: RequestInit = {}): Promise<NexApiResponse<T>> {
+  async request<T = unknown>(
+    path: string,
+    options: NexApiRequestInit = {}
+  ): Promise<NexApiResponse<T>> {
     if (!this.config.apiKey.trim()) {
       throw new NexConfigurationError('API key is required. Set NEX_API_KEY or pass --api-key.');
     }
+    const { timeoutMs: requestTimeoutMs, ...fetchOptions } = options;
+    const effectiveTimeout =
+      typeof requestTimeoutMs === 'number' &&
+      Number.isFinite(requestTimeoutMs) &&
+      requestTimeoutMs > 0
+        ? Math.max(this.config.timeout, Math.ceil(requestTimeoutMs))
+        : this.config.timeout;
     const controller = new AbortController();
     // 合并调用方取消与单次 HTTP 超时，不能覆盖 MCP 取消信号。
-    const abort = () => controller.abort(options.signal?.reason);
-    options.signal?.addEventListener('abort', abort, { once: true });
-    if (options.signal?.aborted) abort();
-    const timeout = setTimeout(() => controller.abort(), this.config.timeout);
+    const abort = () => controller.abort(fetchOptions.signal?.reason);
+    fetchOptions.signal?.addEventListener('abort', abort, { once: true });
+    if (fetchOptions.signal?.aborted) abort();
+    const timeout = setTimeout(
+      () =>
+        controller.abort(
+          new DOMException(`OpenAPI request timed out after ${effectiveTimeout}ms`, 'TimeoutError')
+        ),
+      effectiveTimeout
+    );
     try {
       controller.signal.throwIfAborted();
-      const headers = new Headers(options.headers);
+      const headers = new Headers(fetchOptions.headers);
       if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
       headers.set('Authorization', `Bearer ${this.config.apiKey}`);
       headers.set('X-Nex-Client-Id', this.clientId);
-      headers.set('X-Nex-Request-Deadline', String(Math.ceil(Date.now() + this.config.timeout)));
+      headers.set('X-Nex-Request-Deadline', String(Math.ceil(Date.now() + effectiveTimeout)));
       const response = await fetch(`${this.config.apiHost}${path}`, {
-        ...options,
+        ...fetchOptions,
         headers,
         redirect: 'error',
         signal: controller.signal
@@ -178,7 +199,7 @@ export class NexApiClient {
       return result;
     } finally {
       clearTimeout(timeout);
-      options.signal?.removeEventListener('abort', abort);
+      fetchOptions.signal?.removeEventListener('abort', abort);
     }
   }
 

@@ -11,6 +11,17 @@ export const SESSION_PROPERTIES = {
 };
 
 /**
+ * Optional post-action snapshot override for tools that return a refreshed DOM snapshot.
+ * 返回刷新后 DOM 快照的动作工具可选的快照模式覆盖参数。
+ */
+export const SNAPSHOT_MODE_PROPERTY = z
+  .enum(['none', 'refs', 'full'])
+  .describe(
+    'Override post-action snapshot mode (none skips capture, refs returns interactive refs, full includes ARIA tree)'
+  )
+  .optional();
+
+/**
  * Shared locator field: a snapshot ref or unique CSS selector, resolved server-side.
  * 共享定位字段：快照 ref 或唯一 CSS 选择器，由服务端解析。
  */

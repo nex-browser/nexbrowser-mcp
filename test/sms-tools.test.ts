@@ -327,7 +327,10 @@ describe('nex_sms_code_fill', () => {
       expect(request).toHaveBeenLastCalledWith(
         '/automation/sessions/s1/actions',
         expect.objectContaining({
-          body: JSON.stringify({ action: 'fill', params: { target: 'e12', value: '222222' } })
+          body: JSON.stringify({
+            action: 'fill',
+            params: { target: 'e12', value: '222222', snapshot: 'none' }
+          })
         })
       );
       expect(
@@ -405,7 +408,10 @@ describe('nex_sms_code_fill', () => {
       '/automation/sessions/s1/actions',
       expect.objectContaining({
         method: 'POST',
-        body: JSON.stringify({ action: 'fill', params: { target: 'e12', value: '482913' } })
+        body: JSON.stringify({
+          action: 'fill',
+          params: { target: 'e12', value: '482913', snapshot: 'none' }
+        })
       })
     );
     expect(text(result)).not.toContain('482913');
@@ -420,7 +426,10 @@ describe('nex_sms_code_fill', () => {
     expect(request).toHaveBeenLastCalledWith(
       '/automation/sessions/s1/actions',
       expect.objectContaining({
-        body: JSON.stringify({ action: 'press', params: { target: 'e12', key: 'Enter' } })
+        body: JSON.stringify({
+          action: 'press',
+          params: { target: 'e12', key: 'Enter', snapshot: 'none' }
+        })
       })
     );
   });
@@ -446,7 +455,10 @@ describe('nex_sms_code_fill', () => {
       expect(request).toHaveBeenLastCalledWith(
         '/automation/sessions/s1/actions',
         expect.objectContaining({
-          body: JSON.stringify({ action: 'fill', params: { target: 'e12', value: '2222' } })
+          body: JSON.stringify({
+            action: 'fill',
+            params: { target: 'e12', value: '2222', snapshot: 'none' }
+          })
         })
       );
     } finally {

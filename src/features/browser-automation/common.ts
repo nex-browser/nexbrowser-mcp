@@ -83,15 +83,21 @@ export async function callAction(
   args: Record<string, any>,
   action: string,
   params: Record<string, unknown>,
-  label: string
+  label: string,
+  timeoutMs?: number
 ): Promise<McpToolResult> {
+  const mergedParams =
+    args.snapshot !== undefined && params.snapshot === undefined
+      ? { ...params, snapshot: args.snapshot }
+      : params;
   const response = await ctx.api.request<any>(actionsRoute(sessionId(args, ctx.sessions)), {
     method: 'POST',
     body: JSON.stringify({
       action,
       ...(args.pageId ? { pageId: String(args.pageId) } : {}),
-      params
-    })
+      params: mergedParams
+    }),
+    ...(timeoutMs !== undefined ? { timeoutMs } : {})
   });
   // label 只描述成功结果，失败时按动作名给出前缀，避免错误被冠以「已完成」。
   return response.code === 0

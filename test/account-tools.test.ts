@@ -159,7 +159,7 @@ describe('nex_browser_fill_credentials', () => {
         body: JSON.stringify({
           action: 'fill',
           pageId: 'page-1',
-          params: { target: 'e12', value: 'alice@example.com' }
+          params: { target: 'e12', value: 'alice@example.com', snapshot: 'none' }
         })
       })
     );
@@ -171,7 +171,7 @@ describe('nex_browser_fill_credentials', () => {
         body: JSON.stringify({
           action: 'fill',
           pageId: 'page-1',
-          params: { target: 'e13', value: 'secret-password' }
+          params: { target: 'e13', value: 'secret-password', snapshot: 'none' }
         })
       })
     );
@@ -183,7 +183,7 @@ describe('nex_browser_fill_credentials', () => {
         body: JSON.stringify({
           action: 'fill',
           pageId: 'page-1',
-          params: { target: 'e14', value: '123456' }
+          params: { target: 'e14', value: '123456', snapshot: 'none' }
         })
       })
     );
@@ -230,7 +230,7 @@ describe('nex_browser_fill_credentials', () => {
         method: 'POST',
         body: JSON.stringify({
           action: 'fill',
-          params: { target: 'e12', value: '' }
+          params: { target: 'e12', value: '', snapshot: 'none' }
         })
       })
     );

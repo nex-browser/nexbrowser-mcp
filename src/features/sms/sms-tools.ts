@@ -316,7 +316,7 @@ export const SMS_TOOL_SPECS: readonly McpToolSpec[] = [
         ctx,
         args,
         'fill',
-        { target: args.target, value: code },
+        { target: args.target, value: code, snapshot: 'none' },
         'Verification code filled.'
       );
       if (filled.isError) return filled;
@@ -325,7 +325,7 @@ export const SMS_TOOL_SPECS: readonly McpToolSpec[] = [
           ctx,
           args,
           'press',
-          { target: args.target, key: 'Enter' },
+          { target: args.target, key: 'Enter', snapshot: 'none' },
           'Verification code filled and submitted.'
         );
         if (pressed.isError) return pressed;

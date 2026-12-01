@@ -10,15 +10,25 @@ import type { McpToolResult } from '../../shared/types.js';
 import { accountFillRoute, actionsRoute } from '../../transport/routes.js';
 import { PAGE_CAPTCHA_POINTER } from '../captcha/routing-guidance.js';
 import { callAction, sessionId } from './common.js';
-import { automationSchema, TARGET_PROPERTY } from './schema.js';
+import { automationSchema, SNAPSHOT_MODE_PROPERTY, TARGET_PROPERTY } from './schema.js';
 
 // Navigation specs are declared once and inserted in the public registration order. 导航规格集中声明，并按公开注册顺序插入。
 const RELOAD = defineTool({
   name: 'nex_browser_reload',
   description:
     'Reload the page. Ask the user before reloading a filled form. ' + PAGE_CAPTCHA_POINTER,
-  inputSchema: automationSchema(),
-  execute: (args, ctx) => callAction(ctx, args, 'reload', {}, 'Page reloaded.')
+  inputSchema: automationSchema({
+    waitUntil: z.enum(['domcontentloaded', 'load', 'networkidle', 'commit']).optional(),
+    snapshot: SNAPSHOT_MODE_PROPERTY
+  }),
+  execute: (args, ctx) =>
+    callAction(
+      ctx,
+      args,
+      'reload',
+      args.waitUntil ? { waitUntil: args.waitUntil } : {},
+      'Page reloaded.'
+    )
 });
 
 const GO_BACK = defineTool({
@@ -45,8 +55,19 @@ export const INTERACTION_TOOL_SPECS: readonly McpToolSpec[] = [
     description:
       'Navigate the selected page and return its refreshed accessibility snapshot. ' +
       PAGE_CAPTCHA_POINTER,
-    inputSchema: automationSchema({ url: z.string() }),
-    execute: (args, ctx) => callAction(ctx, args, 'navigate', { url: args.url }, 'Page navigated.')
+    inputSchema: automationSchema({
+      url: z.string(),
+      waitUntil: z.enum(['domcontentloaded', 'load', 'networkidle', 'commit']).optional(),
+      snapshot: SNAPSHOT_MODE_PROPERTY
+    }),
+    execute: (args, ctx) =>
+      callAction(
+        ctx,
+        args,
+        'navigate',
+        { url: args.url, ...(args.waitUntil ? { waitUntil: args.waitUntil } : {}) },
+        'Page navigated.'
+      )
   }),
   RELOAD,
   GO_BACK,
@@ -59,7 +80,8 @@ export const INTERACTION_TOOL_SPECS: readonly McpToolSpec[] = [
     inputSchema: automationSchema({
       target: TARGET_PROPERTY,
       doubleClick: z.boolean().optional(),
-      button: z.enum(['left', 'right', 'middle']).optional()
+      button: z.enum(['left', 'right', 'middle']).optional(),
+      snapshot: SNAPSHOT_MODE_PROPERTY
     }),
     execute: (args, ctx) =>
       callAction(
@@ -134,17 +156,36 @@ export const INTERACTION_TOOL_SPECS: readonly McpToolSpec[] = [
     execute: async (args, ctx) => {
       if (!Array.isArray(args.fields) || !args.fields.length)
         return invalidArguments('fields is required');
-      // Fields fill sequentially; the first failure returns immediately, otherwise the last field's result stands for the batch. 字段按顺序填充；任一失败立即返回，否则以最后一个字段的结果代表整批。
+      // Fields fill sequentially; skip intermediate snapshots to avoid N-1 wasted DOM captures, and report partial progress on failure.
       let result: McpToolResult = invalidArguments('fields is required');
-      for (const field of args.fields) {
+      for (let i = 0; i < args.fields.length; i++) {
+        const field = args.fields[i]!;
+        const isLast = i === args.fields.length - 1;
         result = await callAction(
           ctx,
           args,
           'fill',
-          { target: field.target, value: String(field.value ?? '') },
+          {
+            target: field.target,
+            value: String(field.value ?? ''),
+            ...(!isLast ? { snapshot: 'none' } : {})
+          },
           'Form field filled.'
         );
-        if (result.isError) return result;
+        if (result.isError) {
+          const firstText = result.content[0];
+          const prefix = `Failed at field #${i + 1} (${field.target}) after filling ${i}/${args.fields.length} field(s).`;
+          return {
+            ...result,
+            content:
+              firstText && firstText.type === 'text'
+                ? [
+                    { ...firstText, text: `${prefix} ${firstText.text}` },
+                    ...result.content.slice(1)
+                  ]
+                : [{ type: 'text', text: prefix }, ...result.content]
+          };
+        }
       }
       return result;
     }
@@ -219,7 +260,7 @@ export const INTERACTION_TOOL_SPECS: readonly McpToolSpec[] = [
           body: JSON.stringify({
             action: 'fill',
             ...(args.pageId ? { pageId: String(args.pageId) } : {}),
-            params: { target: field.target, value: field.value }
+            params: { target: field.target, value: field.value, snapshot: 'none' }
           })
         });
         if (response.code !== 0)
@@ -314,21 +355,34 @@ export const INTERACTION_TOOL_SPECS: readonly McpToolSpec[] = [
   }),
   defineTool({
     name: 'nex_browser_wait_for',
-    description: 'Wait for a target, text, or a bounded duration.',
+    description: 'Wait for a target, text, page load state, or a bounded duration.',
     inputSchema: automationSchema({
       target: TARGET_PROPERTY.optional(),
       text: z.string().optional(),
+      state: z.enum(['visible', 'hidden', 'detached']).optional(),
+      loadState: z.enum(['domcontentloaded', 'load', 'networkidle']).optional(),
       time: z.number().min(0).max(120_000).optional(),
-      timeout: z.number().min(1).max(120_000).optional()
+      timeout: z.number().min(1).max(120_000).optional(),
+      snapshot: SNAPSHOT_MODE_PROPERTY
     }),
-    execute: (args, ctx) =>
-      callAction(
+    execute: (args, ctx) => {
+      const requestedWaitMs = Math.max(args.time ?? 0, args.timeout ?? 0);
+      return callAction(
         ctx,
         args,
         'wait',
-        { target: args.target, text: args.text, time: args.time, timeout: args.timeout },
-        'Wait completed.'
-      )
+        {
+          target: args.target,
+          text: args.text,
+          state: args.state,
+          loadState: args.loadState,
+          time: args.time,
+          timeout: args.timeout
+        },
+        'Wait completed.',
+        requestedWaitMs > 0 ? requestedWaitMs + 15_000 : undefined
+      );
+    }
   }),
   defineTool({
     name: 'nex_browser_resize',

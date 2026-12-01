@@ -95,13 +95,21 @@ export class NexConfigurationError extends Error {
 }
 
 /**
+ * Request options accepted by NexApiRequester, allowing long-running tools to extend the HTTP timeout.
+ * NexApiRequester 接收的请求选项，允许长耗时工具按需延长单次 HTTP 超时。
+ */
+export type NexApiRequestInit = RequestInit & {
+  timeoutMs?: number;
+};
+
+/**
  * Narrow HTTP surface tools are allowed to touch; NexApiClient satisfies it structurally.
  * 工具允许触达的最小 HTTP 面；NexApiClient 结构化实现该接口。
  */
 export interface NexApiRequester {
   readonly clientId: string;
   readonly exposeCdp?: boolean;
-  request<T = unknown>(path: string, options?: RequestInit): Promise<NexApiResponse<T>>;
+  request<T = unknown>(path: string, options?: NexApiRequestInit): Promise<NexApiResponse<T>>;
 }
 
 /**

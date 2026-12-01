@@ -63,16 +63,42 @@ export const INSPECTION_TOOL_SPECS: readonly McpToolSpec[] = [
   defineTool({
     name: 'nex_browser_console_messages',
     description: 'Read console messages buffered by this automation session.',
-    inputSchema: automationSchema({ clear: z.boolean().optional() }),
+    inputSchema: automationSchema({
+      clear: z.boolean().optional(),
+      limit: z.number().int().min(1).max(500).optional(),
+      level: z.enum(['log', 'info', 'warn', 'error', 'debug']).optional()
+    }),
     execute: (args, ctx) =>
-      callAction(ctx, args, 'consoleMessages', { clear: args.clear }, 'Console messages.')
+      callAction(
+        ctx,
+        args,
+        'consoleMessages',
+        { clear: args.clear, limit: args.limit, level: args.level },
+        'Console messages.'
+      )
   }),
   defineTool({
     name: 'nex_browser_network_requests',
     description: 'Read network requests buffered by this automation session.',
-    inputSchema: automationSchema({ clear: z.boolean().optional() }),
+    inputSchema: automationSchema({
+      clear: z.boolean().optional(),
+      limit: z.number().int().min(1).max(500).optional(),
+      urlPattern: z.string().max(500).optional(),
+      includeBody: z.boolean().optional()
+    }),
     execute: (args, ctx) =>
-      callAction(ctx, args, 'networkRequests', { clear: args.clear }, 'Network requests.')
+      callAction(
+        ctx,
+        args,
+        'networkRequests',
+        {
+          clear: args.clear,
+          limit: args.limit,
+          urlPattern: args.urlPattern,
+          includeBody: args.includeBody
+        },
+        'Network requests.'
+      )
   }),
   defineTool({
     name: 'nex_browser_network_request',

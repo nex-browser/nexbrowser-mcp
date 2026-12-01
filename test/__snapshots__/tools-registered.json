@@ -1572,6 +1572,24 @@
         },
         "url": {
           "type": "string"
+        },
+        "waitUntil": {
+          "type": "string",
+          "enum": [
+            "domcontentloaded",
+            "load",
+            "networkidle",
+            "commit"
+          ]
+        },
+        "snapshot": {
+          "type": "string",
+          "enum": [
+            "none",
+            "refs",
+            "full"
+          ],
+          "description": "Override post-action snapshot mode (none skips capture, refs returns interactive refs, full includes ARIA tree)"
         }
       },
       "required": [
@@ -1594,6 +1612,24 @@
         "pageId": {
           "type": "string",
           "description": "Defaults to the active page"
+        },
+        "waitUntil": {
+          "type": "string",
+          "enum": [
+            "domcontentloaded",
+            "load",
+            "networkidle",
+            "commit"
+          ]
+        },
+        "snapshot": {
+          "type": "string",
+          "enum": [
+            "none",
+            "refs",
+            "full"
+          ],
+          "description": "Override post-action snapshot mode (none skips capture, refs returns interactive refs, full includes ARIA tree)"
         }
       },
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1666,6 +1702,15 @@
             "right",
             "middle"
           ]
+        },
+        "snapshot": {
+          "type": "string",
+          "enum": [
+            "none",
+            "refs",
+            "full"
+          ],
+          "description": "Override post-action snapshot mode (none skips capture, refs returns interactive refs, full includes ARIA tree)"
         }
       },
       "required": [
@@ -2123,7 +2168,7 @@
   },
   {
     "name": "nex_browser_wait_for",
-    "description": "Wait for a target, text, or a bounded duration.",
+    "description": "Wait for a target, text, page load state, or a bounded duration.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2142,6 +2187,22 @@
         "text": {
           "type": "string"
         },
+        "state": {
+          "type": "string",
+          "enum": [
+            "visible",
+            "hidden",
+            "detached"
+          ]
+        },
+        "loadState": {
+          "type": "string",
+          "enum": [
+            "domcontentloaded",
+            "load",
+            "networkidle"
+          ]
+        },
         "time": {
           "type": "number",
           "minimum": 0,
@@ -2151,6 +2212,15 @@
           "type": "number",
           "minimum": 1,
           "maximum": 120000
+        },
+        "snapshot": {
+          "type": "string",
+          "enum": [
+            "none",
+            "refs",
+            "full"
+          ],
+          "description": "Override post-action snapshot mode (none skips capture, refs returns interactive refs, full includes ARIA tree)"
         }
       },
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -2310,6 +2380,21 @@
         },
         "clear": {
           "type": "boolean"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "log",
+            "info",
+            "warn",
+            "error",
+            "debug"
+          ]
         }
       },
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -2331,6 +2416,18 @@
           "description": "Defaults to the active page"
         },
         "clear": {
+          "type": "boolean"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "urlPattern": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "includeBody": {
           "type": "boolean"
         }
       },
